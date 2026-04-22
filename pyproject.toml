@@ -1,0 +1,91 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "herald"
+version = "0.1.0"
+description = "Local voice intelligence system — voice commands, sound recognition, and gesture control"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [
+    { name = "Bruno Goffredo" },
+]
+
+dependencies = [
+    # Audio capture
+    "sounddevice>=0.4.6",
+    "numpy>=1.26.0",
+
+    # Wake word detection
+    "openwakeword>=0.6.0",
+
+    # Push-to-talk hotkey
+    "pynput>=1.7.6",
+
+    # Speech-to-text — faster-whisper (CTranslate2, ~4x faster on CPU)
+    "faster-whisper>=1.0.0,<2.0.0",
+    # Fallback STT (whisper.cpp Python bindings)
+    "pywhispercpp>=1.2.0",
+
+    # ONNX Runtime (shared by Silero VAD, OpenWakeWord, Piper TTS)
+    "onnxruntime>=1.17.0",
+
+    # Intent parsing (llama.cpp Python bindings — in-process, no HTTP)
+    # Install with: CMAKE_ARGS="-DGGML_VULKAN=on" pip install llama-cpp-python
+    "llama-cpp-python>=0.2.50",
+
+    # Configuration
+    "tomli>=2.0.0; python_version < '3.11'",
+    "pydantic>=2.5.0",
+
+    # Feedback
+    "plyer>=2.1.0",
+    "pygame>=2.5.0",
+
+    # Logging
+    "structlog>=24.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff>=0.3.0",
+    "mypy>=1.8.0",
+]
+tts = [
+    "piper-tts>=1.2.0",    # Neural TTS (preferred — natural voice, streaming)
+    "pyttsx3>=2.90",        # SAPI5 fallback (robotic but always available on Windows)
+]
+sound-classification = [
+    "tflite-runtime>=2.14.0",
+]
+gestures = [
+    "mediapipe>=0.10.0",
+    "opencv-python>=4.9.0",
+]
+
+[project.scripts]
+herald = "herald.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/herald", "plugins"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "SIM"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_configs = true

@@ -1,0 +1,102 @@
+# Herald — Local Voice Intelligence System
+# Copy this file to ~/.herald/config.toml and customize
+#
+# IMPORTANT: Herald makes ZERO network connections. Everything runs locally.
+# Models must be downloaded manually to ~/.herald/models/
+
+[general]
+language = "en"                         # "en", "es", etc.
+log_level = "INFO"                      # DEBUG, INFO, WARNING, ERROR
+
+[activation]
+mode = "both"                           # "wake_word", "push_to_talk", "both"
+wake_word = "biwen"
+push_to_talk_key = "ctrl+shift+h"
+push_to_talk_mode = "hold"              # "hold" (hold to record) or "toggle"
+
+[audio]
+input_device = "default"                # device name or index
+sample_rate = 16000
+blocksize = 512                         # audio chunk size in samples (512=32ms, 1024=64ms)
+silence_timeout_ms = 1500               # deprecated when vad.engine="silero"
+
+# ─── Voice Activity Detection ───────────────────────────────────────────────
+# Silero VAD (ONNX) is ~96% accurate, detects end-of-speech in ~700ms.
+# Energy-based is simpler but less accurate (~70%) and needs 1500ms silence.
+[vad]
+engine = "silero"                       # "silero" or "energy"
+threshold = 0.45                        # speech probability threshold (Silero)
+min_speech_duration_ms = 250            # ignore noise bursts shorter than this
+min_silence_duration_ms = 700           # end-of-speech after this much silence
+speech_pad_ms = 30                      # pad speech boundaries
+
+# ─── Speech-to-Text Model ───────────────────────────────────────────────────
+# Uses faster-whisper (CTranslate2) for ~4x faster CPU inference.
+# Download models: pip install faster-whisper (auto-downloads from HuggingFace)
+# Or manually to: ~/.herald/models/whisper/
+#
+# Available models:
+#   tiny.en    ~75MB   — fastest, lower accuracy
+#   base.en    ~150MB  — fast, decent accuracy
+#   small      ~500MB  — good accuracy, multilingual (recommended for Spanish)
+#   small.en   ~500MB  — good accuracy, English only (faster for English)
+#   medium     ~1.5GB  — best accuracy, slower
+[stt]
+model = "small"                         # multilingual: supports en + es
+model_path = ""                         # leave empty for auto-resolve
+gpu = false                             # CPU-first (no GPU competition with gaming)
+n_threads = 4                           # CPU threads (half of physical cores)
+
+# ─── LLM Model (Intent Parsing) ─────────────────────────────────────────────
+# Download GGUF models from HuggingFace
+# Place in: ~/.herald/models/llm/
+#
+# Recommended models:
+#   qwen2.5-1.5b-instruct-q4_k_m  ~0.9GB  — fastest, good for intent parsing (default)
+#   phi-3-mini-4k-q4_k_m          ~2.2GB  — excellent JSON output, slower on CPU
+#   qwen2.5-3b-q4_k_m             ~2GB    — great multilingual
+[llm]
+model = "qwen2.5-1.5b-instruct-q4_k_m"
+model_path = ""                         # leave empty for auto-resolve
+gpu = false                             # CPU-first
+temperature = 0.1                       # low = deterministic intent parsing
+max_tokens = 100                        # intent JSON is 20-60 tokens
+n_gpu_layers = 0                        # 0 = CPU only, -1 = all layers on GPU
+n_ctx = 2048                            # context window (voice commands are short)
+n_threads = 4                           # CPU threads
+use_grammar = true                      # GBNF grammar for guaranteed valid JSON
+use_fast_path = true                    # regex fast-path: skip LLM for simple commands
+stream_to_tts = true                    # stream LLM output to TTS for answer_question
+
+# ─── Resource Management ────────────────────────────────────────────────────
+# Models are loaded at startup and kept in RAM permanently (no cold starts).
+[resources]
+preload_on_startup = true               # load all models at startup
+startup_timeout_s = 60                  # hard timeout for model loading
+warm_timeout_s = 300                    # deprecated (ignored when preload=true)
+model_load_timeout_s = 30               # deprecated (ignored when preload=true)
+
+[feedback]
+mode = "sounds_and_toasts"              # "sounds_and_toasts", "tts", "all", "silent"
+notification_timeout_s = 5
+
+# ─── Text-to-Speech ─────────────────────────────────────────────────────────
+# Piper TTS: neural voice, natural quality, ~50-150ms latency.
+# pyttsx3: SAPI5 Windows voice, robotic but always available.
+[tts]
+engine = "piper"                        # "piper", "pyttsx3", or "none"
+piper_model = ""                        # auto-resolved from models/piper/
+piper_binary_path = ""                  # override Piper executable path
+rate = 1.0                              # speech speed multiplier
+precached_phrases = ["Listo", "No entendi", "Cancelado", "Confirmado", "Bloqueado", "Hubo un error", "Un momento"]
+
+# ─── Safety Commandments ────────────────────────────────────────────────────
+# Destructive actions ALWAYS require confirmation. Hardcoded, non-bypassable.
+[permissions]
+# confirm = ["some_custom_action"]
+
+[permissions.confirmation]
+timeout_s = 10
+confirm_words = ["yes", "confirm", "do it", "go ahead"]
+cancel_words = ["no", "cancel", "stop", "nevermind"]
+default_on_timeout = "cancel"           # Always cancel on timeout (non-configurable)

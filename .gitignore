@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Herald runtime
+logs/
+*.jsonl
+
+# Audio test files
+*.wav
+!assets/sounds/*.wav
+
+# Config (user-specific)
+config.toml
+
+# ML models (download manually to ~/.herald/models/ per README)
+models/
+*.bin
+*.gguf
+*.onnx
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+
+# Jupyter
+.ipynb_checkpoints/
+
+# pytest / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
